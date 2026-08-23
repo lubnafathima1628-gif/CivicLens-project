@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+
+{% block title %}Track Civic Ticket - CivicLens{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 w-full flex-1">
+
+    <!-- Page Header -->
+    <div class="text-center max-w-xl mx-auto mb-10">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-mono font-bold mb-3">
+            CITIZEN RESOLUTION TRACKER
+        </div>
+        <h1 class="text-3xl font-extrabold text-white mb-2">Track Incident Resolution</h1>
+        <p class="text-xs sm:text-sm text-slate-400">
+            Enter your CivicLens Ticket Number to check live field remediation progress and AI audit logs.
+        </p>
+    </div>
+
+    <!-- Search Box -->
+    <div class="glass-card p-6 rounded-3xl border border-slate-800 shadow-2xl mb-8">
+        <form id="track-form" class="flex flex-col sm:flex-row items-center gap-3">
+            <div class="relative flex-1 w-full">
+                <input type="text" id="track-ticket-input" class="w-full glass-input pl-10 pr-4 py-3.5 rounded-2xl text-sm font-mono font-bold text-white placeholder-slate-500 uppercase" placeholder="Enter Ticket (e.g. CVL-2026-1042)" value="CVL-2026-1042">
+                <span class="absolute left-3.5 top-3.5 text-slate-400 text-base">🔍</span>
+            </div>
+            <button type="submit" id="track-submit-btn" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl text-sm font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/25 transition-all">
+                Track Ticket →
+            </button>
+        </form>
+
+        <!-- Quick Sample Tickets -->
+        <div class="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-slate-800/80 text-xs">
+            <span class="text-slate-500 text-[11px]">Quick Try Samples:</span>
+            <button onclick="lookupSample('CVL-2026-1042')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-cyan-400 hover:border-cyan-500 text-[11px] font-mono">CVL-2026-1042 (In Progress)</button>
+            <button onclick="lookupSample('CVL-2026-2189')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-amber-400 hover:border-amber-500 text-[11px] font-mono">CVL-2026-2189 (Verified)</button>
+            <button onclick="lookupSample('CVL-2026-3401')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-blue-400 hover:border-blue-500 text-[11px] font-mono">CVL-2026-3401 (Assigned)</button>
+            <button onclick="lookupSample('CVL-2026-7095')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-emerald-400 hover:border-emerald-500 text-[11px] font-mono">CVL-2026-7095 (Resolved)</button>
+        </div>
+    </div>
+
+    <!-- Ticket Detail Result Card (Dynamic) -->
+    <div id="ticket-result-container" class="hidden glass-card p-6 sm:p-8 rounded-3xl border border-slate-700 shadow-2xl space-y-8">
+        
+        <!-- Header Row -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span id="result-ticket-number" class="font-mono text-base font-extrabold text-cyan-400">CVL-2026-1042</span>
+                    <span id="result-category-badge"></span>
+                </div>
+                <h2 id="result-title" class="text-xl font-bold text-white mt-1">Severe Deep Road Crater</h2>
+                <p id="result-address" class="text-xs text-slate-400 mt-0.5">📍 Market St & 5th St, Downtown</p>
+            </div>
+            <div id="result-score-badge"></div>
+        </div>
+
+        <!-- Multi-Step Progress Tracker Timeline -->
+        <div>
+            <span class="text-xs font-bold text-slate-300 uppercase tracking-wider block mb-4">Resolution Progress Stages</span>
+            <div class="grid grid-cols-5 gap-2 text-center text-xs">
+                
+                <!-- Stage 1 -->
+                <div id="stage-reported" class="space-y-2">
+                    <div class="w-10 h-10 mx-auto rounded-full flex items-center justify-center font-bold text-sm bg-slate-800 border border-slate-700 text-slate-400">1</div>
+                    <div class="font-semibold text-slate-300">Reported</div>
+                </div>
+
+                <!-- Stage 2 -->
+                <div id="stage-verified" class="space-y-2">
+                    <div class="w-10 h-10 mx-auto rounded-full flex items-center justify-center font-bold text-sm bg-slate-800 border border-slate-700 text-slate-400">2</div>
+                    <div class="font-semibold text-slate-300">Verified</div>
+                </div>
+
+                <!-- Stage 3 -->
+                <div id="stage-assigned" class="space-y-2">
+                    <div class="w-10 h-10 mx-auto rounded-full flex items-center justify-center font-bold text-sm bg-slate-800 border border-slate-700 text-slate-400">3</div>
+                    <div class="font-semibold text-slate-300">Assigned</div>
+                </div>
+
+                <!-- Stage 4 -->
+                <div id="stage-in-progress" class="space-y-2">
+                    <div class="w-10 h-10 mx-auto rounded-full flex items-center justify-center font-bold text-sm bg-slate-800 border border-slate-700 text-slate-400">4</div>
+                    <div class="font-semibold text-slate-300">In Progress</div>
+                </div>
+
+                <!-- Stage 5 -->
+                <div id="stage-resolved" class="space-y-2">
+                    <div class="w-10 h-10 mx-auto rounded-full flex items-center justify-center font-bold text-sm bg-slate-800 border border-slate-700 text-slate-400">5</div>
+                    <div class="font-semibold text-slate-300">Resolved</div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Info Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+                <span class="text-[10px] text-slate-500 uppercase font-semibold block mb-1">Target Department</span>
+                <span id="result-department" class="font-bold text-slate-200">Department of Public Works</span>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+                <span class="text-[10px] text-slate-500 uppercase font-semibold block mb-1">Citizen Submissions</span>
+                <span id="result-reports-count" class="font-bold text-amber-400 font-mono">3 Consolidated</span>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+                <span class="text-[10px] text-slate-500 uppercase font-semibold block mb-1">Last System Update</span>
+                <span id="result-last-update" class="font-bold text-cyan-300 font-mono">4 hours ago</span>
+            </div>
+        </div>
+
+        <!-- Photos & Audit History -->
+        <div class="space-y-3">
+            <span class="text-xs font-bold text-slate-300 uppercase tracking-wider block">Consolidated Photo Evidence:</span>
+            <div id="result-photos-gallery" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+        </div>
+
+    </div>
+
+    <!-- Error container -->
+    <div id="ticket-error-container" class="hidden p-6 rounded-2xl bg-rose-950/40 border border-rose-500/40 text-center text-xs text-rose-300">
+        <!-- Error text -->
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('track-form');
+    if (form) {
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const ticket = document.getElementById('track-ticket-input').value.trim();
+            if (ticket) fetchTicketDetails(ticket);
+        });
+    }
+    // Auto lookup initial sample
+    fetchTicketDetails('CVL-2026-1042');
+});
+
+function lookupSample(ticket) {
+    document.getElementById('track-ticket-input').value = ticket;
+    fetchTicketDetails(ticket);
+}
+
+async function fetchTicketDetails(ticketNumber) {
+    const resultCard = document.getElementById('ticket-result-container');
+    const errorCard = document.getElementById('ticket-error-container');
+
+    try {
+        const res = await fetch(`/api/incidents/ticket/${ticketNumber}`);
+        if (!res.ok) {
+            throw new Error("Ticket not found");
+        }
+
+        const inc = await res.json();
+
+        resultCard.classList.remove('hidden');
+        errorCard.classList.add('hidden');
+
+        document.getElementById('result-ticket-number').innerText = inc.ticket_number;
+        document.getElementById('result-category-badge').innerHTML = getCategoryBadge(inc.category);
+        document.getElementById('result-title').innerText = inc.title;
+        document.getElementById('result-address').innerText = `📍 ${inc.address}`;
+        document.getElementById('result-score-badge').innerHTML = getCivicScoreBadge(inc.civic_score);
+        document.getElementById('result-department').innerText = inc.department;
+        document.getElementById('result-reports-count').innerText = `${inc.report_count} Consolidated`;
+        document.getElementById('result-last-update').innerText = timeAgo(inc.updated_at);
+
+        // Update progress stages
+        updateTimelineStages(inc.status);
+
+        // Render photo gallery
+        const gallery = document.getElementById('result-photos-gallery');
+        gallery.innerHTML = (inc.reports || []).map((r, i) => `
+            <div class="relative rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+                <img src="${r.image_url}" class="w-full h-28 object-cover" alt="Report image">
+                <div class="p-2 text-[10px] text-slate-300">
+                    <span class="font-semibold text-white">#${i+1} by ${r.citizen_name}</span>
+                    <p class="text-slate-400 italic line-clamp-1 mt-0.5">"${r.description || ''}"</p>
+                </div>
+            </div>
+        `).join('');
+
+    } catch (e) {
+        resultCard.classList.add('hidden');
+        errorCard.classList.remove('hidden');
+        errorCard.innerText = `No incident found matching ticket '${ticketNumber}'. Please check and try again.`;
+    }
+}
+
+function updateTimelineStages(currentStatus) {
+    const stages = ['Reported', 'Verified', 'Assigned', 'In Progress', 'Resolved'];
+    const currentIndex = stages.indexOf(currentStatus);
+
+    const stageIds = ['stage-reported', 'stage-verified', 'stage-assigned', 'stage-in-progress', 'stage-resolved'];
+
+    stageIds.forEach((id, idx) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const iconDiv = el.querySelector('div');
+
+        if (idx <= currentIndex) {
+            // Completed / Current stage
+            iconDiv.className = "w-10 h-10 mx-auto rounded-full flex items-center justify-center font-bold text-sm bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/30";
+            iconDiv.innerText = "✓";
+        } else {
+            // Future stage
+            iconDiv.className = "w-10 h-10 mx-auto rounded-full flex items-center justify-center font-bold text-sm bg-slate-800 border border-slate-700 text-slate-500";
+            iconDiv.innerText = `${idx + 1}`;
+        }
+    });
+}
+</script>
+{% endblock %}

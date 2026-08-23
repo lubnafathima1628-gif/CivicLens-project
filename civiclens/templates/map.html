@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Live City Incident Map - CivicLens{% endblock %}
+
+{% block content %}
+<div class="relative flex-1 flex flex-col h-[calc(100vh-4rem)] overflow-hidden">
+    
+    <!-- Top Filter Floating Bar -->
+    <div class="absolute top-4 inset-x-4 z-20 max-w-7xl mx-auto pointer-events-none">
+        <div class="glass-panel p-3 sm:p-4 rounded-2xl border border-slate-700/80 shadow-2xl pointer-events-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+            
+            <!-- Left: Search & Filters -->
+            <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
+                
+                <!-- Search Box -->
+                <div class="relative min-w-[160px] sm:min-w-[220px]">
+                    <input type="text" id="map-search-input" class="w-full glass-input pl-8 pr-3 py-1.5 rounded-xl text-xs" placeholder="Search street, ticket #, keyword...">
+                    <span class="absolute left-2.5 top-2 text-slate-400">🔍</span>
+                </div>
+
+                <!-- Category Filter -->
+                <select id="map-category-filter" class="glass-input px-3 py-1.5 rounded-xl text-xs">
+                    <option value="all">📁 All Categories</option>
+                    <option value="pothole">🛣️ Road Hazards / Potholes</option>
+                    <option value="garbage">🗑️ Garbage & Sanitation</option>
+                    <option value="streetlight">💡 Streetlights & Electrical</option>
+                    <option value="water">💧 Water & Sewage Leaks</option>
+                    <option value="drainage">🌊 Drainage & Flood Risk</option>
+                    <option value="tree">⚠️ Public Safety / Obstruction</option>
+                </select>
+
+                <!-- Status Filter -->
+                <select id="map-status-filter" class="glass-input px-3 py-1.5 rounded-xl text-xs">
+                    <option value="all">⚪ All Statuses</option>
+                    <option value="Reported">Reported</option>
+                    <option value="Verified">Verified</option>
+                    <option value="Assigned">Assigned</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Resolved">Resolved</option>
+                </select>
+
+                <!-- Severity Slider -->
+                <div class="hidden lg:flex items-center gap-2 px-3 py-1.5 glass-input rounded-xl text-xs">
+                    <span class="text-slate-400">Min Severity:</span>
+                    <input type="range" id="map-severity-slider" min="1" max="10" value="1" class="w-16 accent-cyan-400 cursor-pointer">
+                    <span id="map-severity-value" class="font-mono font-bold text-cyan-400">1+</span>
+                </div>
+            </div>
+
+            <!-- Right: Action Buttons & Counters -->
+            <div class="flex items-center gap-2">
+                <span id="map-incident-count" class="hidden sm:inline-block px-3 py-1.5 rounded-xl bg-slate-900/90 border border-cyan-500/40 text-cyan-300 font-mono font-bold text-xs">
+                    Loading Incidents...
+                </span>
+
+                <button id="toggle-heatmap-btn" class="px-3 py-1.5 rounded-xl glass-card text-slate-200 hover:text-white border border-slate-700 font-semibold transition-all">
+                    🔥 Heatmap
+                </button>
+
+                <button id="toggle-map-theme-btn" class="px-3 py-1.5 rounded-xl glass-card text-slate-200 hover:text-white border border-slate-700 font-semibold transition-all">
+                    🌙 Dark Map
+                </button>
+
+                <button id="reset-view-btn" class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold transition-all shadow-md shadow-cyan-900/30">
+                    🎯 City Center
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Full Screen Map Container -->
+    <div id="civic-map" class="w-full h-full z-10"></div>
+
+    <!-- Severity Legend (Bottom Left) -->
+    <div class="absolute bottom-6 left-6 z-20 pointer-events-none">
+        <div class="glass-panel p-3 rounded-2xl border border-slate-800 pointer-events-auto text-[11px] space-y-1.5 shadow-2xl">
+            <span class="font-bold text-slate-300 uppercase tracking-wider block text-[10px] mb-1">CivicScore Severity Legend</span>
+            <div class="flex items-center gap-2 text-slate-300">
+                <span class="w-3 h-3 rounded-full bg-rose-500 border border-white shadow-sm shadow-rose-500 animate-pulse"></span>
+                <span>Critical / High Urgency (Score 80–100)</span>
+            </div>
+            <div class="flex items-center gap-2 text-slate-300">
+                <span class="w-3 h-3 rounded-full bg-amber-500 border border-white shadow-sm shadow-amber-500"></span>
+                <span>Elevated / Consolidated (Score 60–79)</span>
+            </div>
+            <div class="flex items-center gap-2 text-slate-300">
+                <span class="w-3 h-3 rounded-full bg-emerald-500 border border-white shadow-sm shadow-emerald-500"></span>
+                <span>Normal / Single Report (Score 10–59)</span>
+            </div>
+            <div class="flex items-center gap-2 text-slate-400">
+                <span class="w-3 h-3 rounded-full bg-slate-500 border border-white"></span>
+                <span>Resolved Ticket</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Side Drawer Inspector Panel (Sliding from Right) -->
+    <div id="incident-drawer" class="absolute top-0 right-0 bottom-0 w-full sm:w-[460px] glass-panel bg-slate-950/95 border-l border-slate-800 z-30 transform translate-x-full transition-transform duration-300 ease-in-out p-6 overflow-y-auto flex flex-col shadow-2xl">
+        
+        <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
+            <div>
+                <span id="drawer-ticket" class="font-mono text-xs font-bold text-cyan-400">CVL-2026-XXXX</span>
+                <h3 id="drawer-title" class="font-extrabold text-base text-white mt-0.5 line-clamp-1">Incident Details</h3>
+            </div>
+            <button onclick="closeIncidentDrawer()" class="p-2 rounded-xl bg-slate-900 text-slate-400 hover:text-white border border-slate-800">
+                ✕
+            </button>
+        </div>
+
+        <div class="space-y-4 flex-1 text-xs">
+            
+            <!-- Badges Row -->
+            <div class="flex flex-wrap items-center gap-2">
+                <span id="drawer-category"></span>
+                <span id="drawer-status"></span>
+                <span id="drawer-score"></span>
+            </div>
+
+            <!-- Address & Department -->
+            <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
+                <div>
+                    <span class="text-[10px] text-slate-400 uppercase font-semibold block">Location</span>
+                    <span id="drawer-address" class="text-slate-200 font-medium">Market St & 5th St</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80">
+                    <div>
+                        <span class="text-[10px] text-slate-400 uppercase font-semibold block">Responsible Dept</span>
+                        <span id="drawer-department" class="text-slate-300 font-medium">Public Works</span>
+                    </div>
+                    <div>
+                        <span class="text-[10px] text-slate-400 uppercase font-semibold block">Timeline</span>
+                        <span id="drawer-time" class="text-slate-300 font-medium">Reported 2h ago</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Duplicate Consolidation Header -->
+            <div class="flex items-center justify-between pt-1">
+                <span class="font-bold text-slate-200 uppercase tracking-wider text-[11px]">Consolidated Citizen Reports</span>
+                <span id="drawer-reports-count" class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono text-[10px] font-bold">1 Report</span>
+            </div>
+
+            <!-- Child Reports List -->
+            <div id="drawer-reports-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+
+        </div>
+
+        <!-- Drawer Bottom Actions (Admin Dispatch) -->
+        <div class="pt-4 mt-4 border-t border-slate-800">
+            <span class="text-[10px] text-slate-400 uppercase font-semibold block mb-2">Municipal Dispatch Action</span>
+            <div id="drawer-actions" class="flex items-center gap-2"></div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/map.js"></script>
+{% endblock %}

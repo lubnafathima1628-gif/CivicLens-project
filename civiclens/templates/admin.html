@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+
+{% block title %}Municipal Intelligence & Dispatch Dashboard - CivicLens{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+
+    <!-- Dashboard Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-purple-500/20 text-purple-400 border border-purple-500/30">MUNICIPAL COMMAND</span>
+                <span class="text-xs text-slate-400">• Real-Time Civic Intelligence & Field Dispatch</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white">
+                City Problem Intelligence Center
+            </h1>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <a href="/api/analytics/export/csv" class="px-3.5 py-2 rounded-xl text-xs font-semibold glass-card text-slate-200 hover:text-white border border-slate-700 transition-all flex items-center gap-1.5">
+                📥 Export CSV
+            </a>
+            <a href="/api/analytics/export/json" class="px-3.5 py-2 rounded-xl text-xs font-semibold glass-card text-slate-200 hover:text-white border border-slate-700 transition-all flex items-center gap-1.5">
+                📄 Export JSON
+            </a>
+            <a href="/map" class="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg shadow-cyan-900/40 transition-all flex items-center gap-1.5">
+                🗺️ Live Map View
+            </a>
+        </div>
+    </div>
+
+    <!-- Top KPI Metrics Row -->
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+        
+        <!-- Total Reports -->
+        <div class="glass-card p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                <span>Total Citizen Reports</span>
+                <span class="text-base">📸</span>
+            </div>
+            <div id="kpi-total-reports" class="text-2xl sm:text-3xl font-mono font-extrabold text-white mb-1">--</div>
+            <div class="text-[11px] text-cyan-400 font-medium">Individual submissions</div>
+        </div>
+
+        <!-- Unique Incidents -->
+        <div class="glass-card p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                <span>Unique Incidents</span>
+                <span class="text-base">🎯</span>
+            </div>
+            <div id="kpi-unique-incidents" class="text-2xl sm:text-3xl font-mono font-extrabold text-cyan-300 mb-1">--</div>
+            <div class="text-[11px] text-slate-400">Grouped actionable tickets</div>
+        </div>
+
+        <!-- Duplicate Reduction Rate -->
+        <div class="glass-card p-5 rounded-2xl border border-amber-500/30 shadow-lg shadow-amber-500/5">
+            <div class="flex items-center justify-between text-xs text-amber-300 mb-2">
+                <span class="font-bold">Duplicate Reduction</span>
+                <span class="text-base">⚡</span>
+            </div>
+            <div id="kpi-duplicate-rate" class="text-2xl sm:text-3xl font-mono font-extrabold text-amber-400 mb-1">--%</div>
+            <div class="text-[11px] text-amber-300/80 font-medium">Clutter filtered out</div>
+        </div>
+
+        <!-- High Priority Hotspots -->
+        <div class="glass-card p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                <span>Critical Hotspots</span>
+                <span class="text-base">🔥</span>
+            </div>
+            <div id="kpi-hotspots" class="text-2xl sm:text-3xl font-mono font-extrabold text-rose-400 mb-1">--</div>
+            <div class="text-[11px] text-rose-400/80 font-medium">CivicScore ≥ 75.0</div>
+        </div>
+
+        <!-- Resolved Tickets -->
+        <div class="glass-card p-5 rounded-2xl border border-slate-800 col-span-2 lg:col-span-1">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                <span>Resolved Tickets</span>
+                <span class="text-base">✅</span>
+            </div>
+            <div id="kpi-resolved" class="text-2xl sm:text-3xl font-mono font-extrabold text-emerald-400 mb-1">--</div>
+            <div class="text-[11px] text-emerald-400/80 font-medium">Closed & verified</div>
+        </div>
+
+    </div>
+
+    <!-- Charts & Intelligence Analytics Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8">
+        
+        <!-- Category Breakdown (Donut) -->
+        <div class="lg:col-span-4 glass-card p-6 rounded-2xl border border-slate-800 flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-sm text-white">Incident Category Distribution</h3>
+                <span class="text-xs text-cyan-400 font-mono">By Volume</span>
+            </div>
+            <div class="relative flex-1 min-h-[220px]">
+                <canvas id="category-donut-chart"></canvas>
+            </div>
+        </div>
+
+        <!-- Lifecycle Status Breakdown (Bar) -->
+        <div class="lg:col-span-4 glass-card p-6 rounded-2xl border border-slate-800 flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-sm text-white">Lifecycle Pipeline Status</h3>
+                <span class="text-xs text-slate-400">Stages</span>
+            </div>
+            <div class="relative flex-1 min-h-[220px]">
+                <canvas id="status-bar-chart"></canvas>
+            </div>
+        </div>
+
+        <!-- Live Municipal Audit Trail -->
+        <div class="lg:col-span-4 glass-card p-6 rounded-2xl border border-slate-800 flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-sm text-white">Live System Audit Activity</h3>
+                <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/20 text-emerald-300">Live</span>
+            </div>
+            <div id="recent-activity-list" class="space-y-2 flex-1 max-h-[220px] overflow-y-auto pr-1"></div>
+        </div>
+
+    </div>
+
+    <!-- Priority Dispatch Queue (Ranked by CivicScore) -->
+    <div class="glass-card rounded-2xl border border-slate-800 overflow-hidden shadow-2xl">
+        
+        <!-- Table Controls Bar -->
+        <div class="p-4 sm:p-6 border-b border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <h2 class="font-extrabold text-base sm:text-lg text-white flex items-center gap-2">
+                    <span>Ranked Priority Dispatch Queue</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-red-950/80 text-rose-400 border border-rose-500/50">CivicScore™ Ordered</span>
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">Click any ticket to open field dispatch & lifecycle manager.</p>
+            </div>
+
+            <!-- Filters -->
+            <div class="flex flex-wrap items-center gap-2.5 text-xs">
+                <div class="relative min-w-[180px]">
+                    <input type="text" id="admin-search-input" class="w-full glass-input pl-8 pr-3 py-1.5 rounded-xl text-xs" placeholder="Search ticket, address...">
+                    <span class="absolute left-2.5 top-2 text-slate-400">🔍</span>
+                </div>
+
+                <select id="admin-filter-category" class="glass-input px-3 py-1.5 rounded-xl text-xs">
+                    <option value="all">📁 All Categories</option>
+                    <option value="pothole">Road Hazards</option>
+                    <option value="garbage">Sanitation</option>
+                    <option value="streetlight">Streetlight</option>
+                    <option value="water">Water Leaks</option>
+                    <option value="drainage">Drainage</option>
+                    <option value="tree">Obstruction</option>
+                </select>
+
+                <select id="admin-filter-status" class="glass-input px-3 py-1.5 rounded-xl text-xs">
+                    <option value="all">⚪ All Statuses</option>
+                    <option value="Reported">Reported</option>
+                    <option value="Verified">Verified</option>
+                    <option value="Assigned">Assigned</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Resolved">Resolved</option>
+                </select>
+
+                <select id="admin-sort-by" class="glass-input px-3 py-1.5 rounded-xl text-xs font-mono">
+                    <option value="civic_score_desc">🔥 CivicScore (High to Low)</option>
+                    <option value="created_at_desc">🕒 Newest First</option>
+                    <option value="report_count_desc">👥 Most Reported</option>
+                    <option value="severity_desc">⚠️ Base Severity</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Table Container -->
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-slate-800 bg-slate-900/60 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                        <th class="py-3 px-4">Ticket #</th>
+                        <th class="py-3 px-4">Title & Location</th>
+                        <th class="py-3 px-4">Category</th>
+                        <th class="py-3 px-4 text-center">CivicScore</th>
+                        <th class="py-3 px-4 text-center">Corroborations</th>
+                        <th class="py-3 px-4">Status</th>
+                        <th class="py-3 px-4 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="incidents-table-body" class="text-xs divide-y divide-slate-800/60">
+                    <!-- Populated via JS -->
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Incident Lifecycle Management Modal -->
+<div id="lifecycle-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md hidden">
+    <div class="glass-card max-w-2xl w-full p-6 sm:p-8 rounded-3xl border border-slate-700 shadow-2xl max-h-[90vh] overflow-y-auto relative">
+        <button onclick="closeLifecycleModal()" class="absolute top-5 right-5 text-slate-400 hover:text-white text-lg">✕</button>
+
+        <div class="mb-6">
+            <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">LIFECYCLE MANAGER</span>
+            <h3 id="modal-ticket-title" class="text-lg font-extrabold text-white mt-1">CVL-2026-XXXX</h3>
+            <p id="modal-field-address" class="text-xs text-slate-400 mt-0.5">Location</p>
+        </div>
+
+        <!-- Incident Metadata Row -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs mb-6">
+            <div>
+                <span class="text-[10px] text-slate-500 uppercase block">CivicScore</span>
+                <span id="modal-field-score"></span>
+            </div>
+            <div>
+                <span class="text-[10px] text-slate-500 uppercase block">Category</span>
+                <span id="modal-field-category"></span>
+            </div>
+            <div class="sm:col-span-2">
+                <span class="text-[10px] text-slate-500 uppercase block">Assigned Dept</span>
+                <input type="text" id="modal-department-input" class="w-full glass-input px-2.5 py-1 rounded text-xs mt-0.5">
+            </div>
+        </div>
+
+        <!-- Consolidated Citizen Photos Gallery -->
+        <div class="mb-6">
+            <span class="text-xs font-bold text-slate-300 uppercase tracking-wider block mb-2">Consolidated Citizen Photo Evidence:</span>
+            <div id="modal-photos-gallery" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+
+        <!-- Status Transition Selector & Notes -->
+        <div class="space-y-3 p-4 rounded-xl bg-slate-900/90 border border-slate-800 mb-6 text-xs">
+            <label class="block font-bold text-slate-200">Transition Status Lifecycle Stage:</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <select id="modal-status-select" class="glass-input px-3.5 py-2.5 rounded-xl text-xs font-semibold">
+                    <option value="Reported">⚪ Stage 1: Reported</option>
+                    <option value="Verified">🔍 Stage 2: Verified</option>
+                    <option value="Assigned">👷 Stage 3: Assigned</option>
+                    <option value="In Progress">🔧 Stage 4: In Progress</option>
+                    <option value="Resolved">✅ Stage 5: Resolved</option>
+                </select>
+                <input type="text" id="modal-notes-input" class="glass-input px-3.5 py-2.5 rounded-xl text-xs" placeholder="Add dispatch / resolution notes...">
+            </div>
+        </div>
+
+        <!-- Audit Trail History -->
+        <div class="mb-6">
+            <span class="text-xs font-bold text-slate-300 uppercase tracking-wider block mb-2">Incident Audit Trail & History:</span>
+            <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 max-h-36 overflow-y-auto">
+                <ol id="modal-audit-trail" class="relative border-l border-slate-800 space-y-2"></ol>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+            <button onclick="closeLifecycleModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold glass-card text-slate-300 hover:text-white">
+                Cancel
+            </button>
+            <button id="modal-save-btn" onclick="saveLifecycleStatus()" class="px-6 py-2.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 hover:shadow-cyan-500/30 transition-all shadow-lg">
+                Save & Dispatch
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/admin.js"></script>
+{% endblock %}

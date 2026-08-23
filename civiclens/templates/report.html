@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+
+{% block title %}Report Civic Issue - CivicLens AI Platform{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+
+    <!-- Page Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">CITIZEN PORTAL</span>
+                <span class="text-xs text-slate-400">• Step 1 of 1: Autonomous Vision Submission</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white">
+                Submit Verified Civic Incident
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+                Our AI Computer Vision classifies your photo, verifies evidence authenticity, and links duplicates within 50m.
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <a href="/map" class="px-4 py-2 rounded-xl text-xs font-semibold glass-card text-slate-200 hover:text-white border border-slate-700 transition-all">
+                🗺️ View Live Incidents Map
+            </a>
+            <a href="/track" class="px-4 py-2 rounded-xl text-xs font-semibold glass-card text-slate-200 hover:text-white border border-slate-700 transition-all">
+                🔍 Track Ticket
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Demo Preset Selectors -->
+    <div class="glass-panel p-4 rounded-2xl border border-slate-800 mb-8">
+        <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+                <span class="text-amber-400 text-sm">⚡</span>
+                <span class="text-xs font-bold text-slate-200 uppercase tracking-wider">Quick Demo Presets (Instant AI Inspection):</span>
+            </div>
+            <span class="text-[11px] text-cyan-400 font-medium">Click any preset to auto-populate photo & coordinates</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+            <button type="button" data-preset="pothole" class="preset-btn p-2.5 rounded-xl text-left glass-card border border-slate-800 hover:border-cyan-500 text-xs transition-all">
+                <div class="font-bold text-slate-200 mb-0.5">🛣️ Deep Pothole</div>
+                <div class="text-[10px] text-slate-400">Market St • Base</div>
+            </button>
+            <button type="button" data-preset="pothole_duplicate" class="preset-btn p-2.5 rounded-xl text-left glass-card border border-slate-800 hover:border-amber-500 text-xs transition-all">
+                <div class="font-bold text-amber-300 mb-0.5">⚡ Duplicate Pothole</div>
+                <div class="text-[10px] text-amber-400/80">12m away • Merge Test</div>
+            </button>
+            <button type="button" data-preset="garbage" class="preset-btn p-2.5 rounded-xl text-left glass-card border border-slate-800 hover:border-cyan-500 text-xs transition-all">
+                <div class="font-bold text-slate-200 mb-0.5">🗑️ Garbage Dump</div>
+                <div class="text-[10px] text-slate-400">Mission St • Biohazard</div>
+            </button>
+            <button type="button" data-preset="streetlight" class="preset-btn p-2.5 rounded-xl text-left glass-card border border-slate-800 hover:border-cyan-500 text-xs transition-all">
+                <div class="font-bold text-slate-200 mb-0.5">💡 Dark Streetlight</div>
+                <div class="text-[10px] text-slate-400">Embarcadero • Wire</div>
+            </button>
+            <button type="button" data-preset="water" class="preset-btn p-2.5 rounded-xl text-left glass-card border border-slate-800 hover:border-cyan-500 text-xs transition-all">
+                <div class="font-bold text-slate-200 mb-0.5">💧 Burst Water Pipe</div>
+                <div class="text-[10px] text-slate-400">Union Sq • Cave-in</div>
+            </button>
+            <button type="button" data-preset="drainage" class="preset-btn p-2.5 rounded-xl text-left glass-card border border-slate-800 hover:border-cyan-500 text-xs transition-all">
+                <div class="font-bold text-slate-200 mb-0.5">🌊 Blocked Drain</div>
+                <div class="text-[10px] text-slate-400">Haight St • Flood</div>
+            </button>
+            <button type="button" data-preset="tree" class="preset-btn p-2.5 rounded-xl text-left glass-card border border-slate-800 hover:border-cyan-500 text-xs transition-all">
+                <div class="font-bold text-slate-200 mb-0.5">🌳 Fallen Tree</div>
+                <div class="text-[10px] text-slate-400">Fell St • Road Block</div>
+            </button>
+        </div>
+    </div>
+
+    <!-- Duplicate Alert Warning Banner (Dynamic) -->
+    <div id="duplicate-alert-banner" class="hidden mb-6 p-4 rounded-2xl bg-amber-950/40 border border-amber-500/50 backdrop-blur-md shadow-lg shadow-amber-500/10 transition-all">
+        <!-- Content injected dynamically via JS -->
+    </div>
+
+    <!-- Main Reporting Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Left Column: Form & Image Upload (7 cols) -->
+        <div class="lg:col-span-7 space-y-6">
+            
+            <form id="report-form" class="space-y-6">
+                
+                <!-- Image Dropzone & Preview Card -->
+                <div class="glass-card p-6 rounded-2xl border border-slate-800">
+                    <label class="block text-xs font-bold text-slate-200 uppercase tracking-wider mb-2">
+                        1. Photo Evidence Upload <span class="text-rose-400">*</span>
+                    </label>
+
+                    <div id="image-dropzone" class="scanner-container border-2 border-dashed border-slate-700/80 hover:border-cyan-500/80 rounded-2xl p-6 text-center cursor-pointer transition-all bg-slate-900/40 relative">
+                        
+                        <!-- Laser scan overlay -->
+                        <div class="scanner-laser"></div>
+                        <div class="scanner-grid"></div>
+
+                        <input type="file" id="file-upload-input" accept="image/*" class="hidden">
+
+                        <!-- Image Preview -->
+                        <div id="image-preview-container" class="relative max-w-sm mx-auto h-52 rounded-xl overflow-hidden shadow-2xl border border-slate-700 hidden">
+                            <img id="image-preview" src="" alt="Uploaded Civic Hazard" class="w-full h-full object-cover">
+                            <div class="absolute bottom-2 left-2 px-2.5 py-1 rounded-lg bg-black/80 backdrop-blur-md text-[10px] font-mono text-cyan-300 border border-cyan-500/30">
+                                🔍 AI Active Lens Scan
+                            </div>
+                        </div>
+
+                        <!-- Dropzone Placeholder -->
+                        <div id="upload-placeholder" class="py-6">
+                            <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-2xl text-cyan-400">
+                                📷
+                            </div>
+                            <h4 class="text-sm font-bold text-white mb-1">Drag & Drop street photo or click to browse</h4>
+                            <p class="text-xs text-slate-400">Supports JPG, PNG (or select demo preset above)</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GPS Location & Interactive Mini Map Card -->
+                <div class="glass-card p-6 rounded-2xl border border-slate-800">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-200 uppercase tracking-wider">
+                                2. Incident Location & Coordinates <span class="text-rose-400">*</span>
+                            </label>
+                            <p class="text-[11px] text-slate-400">Click map or drag the pin to set exact coordinates for duplicate radius check</p>
+                        </div>
+                        <button type="button" id="locate-me-btn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/30 transition-all flex items-center gap-1.5">
+                            📍 Use My GPS
+                        </button>
+                    </div>
+
+                    <!-- Mini Map Container -->
+                    <div id="report-mini-map" class="h-48 w-full rounded-xl overflow-hidden border border-slate-700/80 mb-3 z-0"></div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Detected Street Address / Landmark</label>
+                            <input type="text" id="input-address" class="w-full glass-input px-3.5 py-2.5 rounded-xl text-xs" placeholder="e.g. Market St & 5th St, Downtown">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Geospatial Coordinates (Lat, Lng)</label>
+                            <div class="glass-input px-3.5 py-2.5 rounded-xl font-mono text-cyan-400 text-xs flex items-center justify-between">
+                                <span id="coords-display">37.7794, -122.4186</span>
+                                <span class="text-[10px] text-slate-500">Auto-Synced</span>
+                            </div>
+                            <input type="hidden" id="input-latitude" value="37.7794">
+                            <input type="hidden" id="input-longitude" value="-122.4186">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Description & Citizen Details -->
+                <div class="glass-card p-6 rounded-2xl border border-slate-800 space-y-4">
+                    <label class="block text-xs font-bold text-slate-200 uppercase tracking-wider">
+                        3. Issue Details & Citizen Info (Optional)
+                    </label>
+
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Issue Observation Notes</label>
+                        <textarea id="input-description" rows="3" class="w-full glass-input px-3.5 py-2.5 rounded-xl text-xs resize-none" placeholder="Provide any extra details e.g., pothole depth, water gushing rate, vehicle danger..."></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Your Name</label>
+                            <input type="text" id="input-name" class="w-full glass-input px-3.5 py-2.5 rounded-xl text-xs" placeholder="e.g. Alex Rivera (or leave blank for Anonymous)">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Email (For Resolution Notification)</label>
+                            <input type="email" id="input-email" class="w-full glass-input px-3.5 py-2.5 rounded-xl text-xs" placeholder="e.g. alex@example.com">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" id="submit-report-btn" class="w-full py-4 rounded-2xl text-sm font-extrabold bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 text-slate-950 hover:shadow-cyan-500/40 hover:scale-[1.01] shadow-xl shadow-cyan-500/25 transition-all flex items-center justify-center gap-2">
+                    🚀 Submit Verified Civic Report
+                </button>
+            </form>
+        </div>
+
+        <!-- Right Column: Live AI Scanner Simulation Card (5 cols) -->
+        <div class="lg:col-span-5 space-y-6">
+            
+            <div id="ai-scanner-card" class="glass-card p-6 rounded-2xl border border-cyan-500/30 shadow-xl shadow-cyan-500/5 sticky top-24">
+                
+                <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <span class="text-cyan-400 text-lg animate-pulse">🤖</span>
+                        <h3 class="font-extrabold text-sm text-white">AI Vision Intelligence Card</h3>
+                    </div>
+                    <span id="ai-confidence-badge" class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                        97.4% Confidence
+                    </span>
+                </div>
+
+                <!-- Scanning Progress (Spinner) -->
+                <div id="ai-scanning-progress" class="py-12 text-center hidden">
+                    <div class="inline-block animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-cyan-400 mb-3"></div>
+                    <p class="text-xs font-mono text-cyan-300">Extracting visual features & pixel variance...</p>
+                    <p class="text-[10px] text-slate-500 mt-1">Cross-referencing 50m spatial database</p>
+                </div>
+
+                <!-- AI Analysis Output Results -->
+                <div id="ai-analysis-results" class="space-y-4 text-xs">
+                    
+                    <!-- Detected Category -->
+                    <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                        <span class="text-[10px] text-slate-400 uppercase font-semibold block mb-1">Visual Issue Classification</span>
+                        <div id="ai-detected-category" class="font-extrabold text-sm text-cyan-300">
+                            Road Hazard / Pothole
+                        </div>
+                    </div>
+
+                    <!-- Evidence Validity Score -->
+                    <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[10px] text-slate-400 uppercase font-semibold">Evidence Authenticity Check</span>
+                            <span id="ai-validity-text" class="text-emerald-400 font-mono font-bold text-xs">96.8% Authentic</span>
+                        </div>
+                        <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                            <div id="ai-validity-meter" class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: 96.8%;"></div>
+                        </div>
+                        <span class="text-[10px] text-slate-500 mt-1 block">Anti-fraud sensor verification & resolution check passed</span>
+                    </div>
+
+                    <!-- Hazard Severity Score (1-10) -->
+                    <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[10px] text-slate-400 uppercase font-semibold">AI Severity Estimation (1–10)</span>
+                            <div class="flex items-center gap-1.5">
+                                <span id="ai-severity-score" class="font-extrabold text-sm text-rose-400 font-mono">8/10</span>
+                                <span id="ai-hazard-level" class="text-[10px] font-bold text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded border border-rose-500/20">Critical</span>
+                            </div>
+                        </div>
+                        <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                            <div id="ai-severity-meter" class="bg-rose-500 h-full rounded-full transition-all duration-500" style="width: 80%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Target Department & SLA -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                            <span class="text-[10px] text-slate-400 uppercase font-semibold block mb-0.5">Target Department</span>
+                            <span id="ai-department-target" class="font-bold text-slate-200 line-clamp-1">Public Works Dept</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                            <span class="text-[10px] text-slate-400 uppercase font-semibold block mb-0.5">Municipal SLA</span>
+                            <span id="ai-sla-badge" class="font-bold text-cyan-300 font-mono">24 to 48 hours</span>
+                        </div>
+                    </div>
+
+                    <!-- Tags -->
+                    <div id="ai-tags-container" class="flex flex-wrap gap-1.5"></div>
+
+                    <!-- Formatted Municipal Summary Brief -->
+                    <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 font-mono text-[10px] text-slate-300 max-h-36 overflow-y-auto leading-relaxed">
+                        <pre id="ai-brief-text" class="whitespace-pre-wrap font-mono"></pre>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Submission Confirmation Modal -->
+<div id="success-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md hidden">
+    <div class="glass-card max-w-lg w-full p-6 sm:p-8 rounded-3xl border border-cyan-500/40 shadow-2xl relative">
+        <button onclick="closeSuccessModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg">✕</button>
+
+        <div class="text-center mb-6">
+            <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-3xl text-emerald-400">
+                ✅
+            </div>
+            <h3 class="text-xl font-extrabold text-white">Report Successfully Processed!</h3>
+            <p class="text-xs text-slate-400 mt-1">Your civic problem has been analyzed and logged into the city dispatch ledger.</p>
+        </div>
+
+        <div id="modal-duplicate-status" class="mb-5"></div>
+
+        <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5 text-xs mb-6">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+                <span class="text-slate-400">Municipal Tracking Ticket:</span>
+                <span id="modal-ticket-number" class="font-mono font-extrabold text-cyan-400 text-sm">CVL-2026-XXXX</span>
+            </div>
+            <div class="flex items-center justify-between">
+                <span class="text-slate-400">Incident Class:</span>
+                <span id="modal-category" class="font-semibold text-slate-200">Road Hazard</span>
+            </div>
+            <div class="flex items-center justify-between">
+                <span class="text-slate-400">Assigned Department:</span>
+                <span id="modal-department" class="font-semibold text-slate-200">Public Works</span>
+            </div>
+            <div class="flex items-center justify-between">
+                <span class="text-slate-400">Total Grouped Reports:</span>
+                <span id="modal-reports-count" class="font-bold text-amber-400 font-mono">1 Citizen Submission</span>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+                <span class="text-slate-400">Priority CivicScore:</span>
+                <span id="modal-civic-score" class="font-extrabold text-rose-400 font-mono text-sm">85.0</span>
+            </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center gap-3">
+            <a href="/map" class="w-full sm:flex-1 py-3 rounded-xl text-center text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition-all shadow-lg shadow-cyan-500/25">
+                🗺️ View on Live Map
+            </a>
+            <a href="/admin" class="w-full sm:flex-1 py-3 rounded-xl text-center text-xs font-bold glass-card text-white hover:bg-slate-800 border border-slate-700 transition-all">
+                🛡️ Open Admin Dispatch
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/report.js"></script>
+{% endblock %}

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CivicLens - AI Civic Intelligence Platform{% endblock %}</title>
+    <meta name="description" content="AI-powered civic problem intelligence platform converting citizen photos into structured, actionable reports and real-time city incident maps.">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace']
+                    },
+                    colors: {
+                        slate: {
+                            850: '#111827',
+                            950: '#070b13'
+                        },
+                        brand: {
+                            cyan: '#06b6d4',
+                            blue: '#3b82f6',
+                            purple: '#8b5cf6',
+                            emerald: '#10b981',
+                            amber: '#f59e0b',
+                            rose: '#ef4444'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Leaflet & Plugins (CSS & JS) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="bg-[#0B0F17] text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-cyan-500 selection:text-black">
+
+    <!-- Navbar -->
+    <header class="sticky top-0 z-50 glass-panel border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            
+            <!-- Brand Logo -->
+            <a href="/" class="flex items-center gap-3 group">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-500 to-purple-600 p-[1.5px] shadow-lg shadow-cyan-500/20 group-hover:scale-105 transition-all">
+                    <div class="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center text-lg">
+                        👁️
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="font-extrabold text-lg tracking-tight bg-gradient-to-r from-white via-slate-200 to-cyan-400 bg-clip-text text-transparent">CivicLens</span>
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">AI</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400 -mt-1 tracking-wider uppercase font-medium">Urban Problem Intelligence</p>
+                </div>
+            </a>
+
+            <!-- Desktop Nav Links -->
+            <nav class="hidden md:flex items-center gap-1 bg-slate-900/60 p-1 rounded-xl border border-slate-800/80">
+                <a href="/" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all {% if active_page == 'home' %}bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/30{% else %}text-slate-300 hover:text-white hover:bg-slate-800/60{% endif %}">
+                    🏠 Home
+                </a>
+                <a href="/report" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all {% if active_page == 'report' %}bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/30{% else %}text-slate-300 hover:text-white hover:bg-slate-800/60{% endif %}">
+                    📸 Report Issue
+                </a>
+                <a href="/map" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all {% if active_page == 'map' %}bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/30{% else %}text-slate-300 hover:text-white hover:bg-slate-800/60{% endif %}">
+                    🗺️ Live City Map
+                </a>
+                <a href="/admin" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all {% if active_page == 'admin' %}bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/30{% else %}text-slate-300 hover:text-white hover:bg-slate-800/60{% endif %}">
+                    🛡️ Admin Dispatch
+                </a>
+                <a href="/track" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all {% if active_page == 'track' %}bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/30{% else %}text-slate-300 hover:text-white hover:bg-slate-800/60{% endif %}">
+                    🔍 Track Ticket
+                </a>
+            </nav>
+
+            <!-- Right Actions -->
+            <div class="hidden md:flex items-center gap-3">
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono font-medium">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    AI Engine Live
+                </div>
+                <a href="/report" class="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 hover:opacity-90 shadow-lg shadow-cyan-500/25 transition-all">
+                    + Submit Photo
+                </a>
+            </div>
+
+            <!-- Mobile Hamburger Button -->
+            <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Mobile Drawer Menu -->
+        <div id="mobile-menu" class="hidden md:hidden border-t border-slate-800 bg-slate-950/95 px-4 pt-3 pb-5 space-y-2">
+            <a href="/" class="block px-3 py-2 rounded-lg text-sm font-medium {% if active_page == 'home' %}bg-cyan-500/20 text-cyan-400 border border-cyan-500/30{% else %}text-slate-300{% endif %}">🏠 Home</a>
+            <a href="/report" class="block px-3 py-2 rounded-lg text-sm font-medium {% if active_page == 'report' %}bg-cyan-500/20 text-cyan-400 border border-cyan-500/30{% else %}text-slate-300{% endif %}">📸 Report Issue</a>
+            <a href="/map" class="block px-3 py-2 rounded-lg text-sm font-medium {% if active_page == 'map' %}bg-cyan-500/20 text-cyan-400 border border-cyan-500/30{% else %}text-slate-300{% endif %}">🗺️ Live City Map</a>
+            <a href="/admin" class="block px-3 py-2 rounded-lg text-sm font-medium {% if active_page == 'admin' %}bg-cyan-500/20 text-cyan-400 border border-cyan-500/30{% else %}text-slate-300{% endif %}">🛡️ Admin Dispatch</a>
+            <a href="/track" class="block px-3 py-2 rounded-lg text-sm font-medium {% if active_page == 'track' %}bg-cyan-500/20 text-cyan-400 border border-cyan-500/30{% else %}text-slate-300{% endif %}">🔍 Track Ticket</a>
+        </div>
+    </header>
+
+    <!-- Main Content Block -->
+    <main class="flex-1 flex flex-col">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800/80 bg-slate-950/80 py-6 text-xs text-slate-400">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-2">
+                <span class="font-bold text-white">CivicLens</span>
+                <span>• AI-Powered Municipal Problem Intelligence Platform</span>
+            </div>
+            <div class="flex items-center gap-4 text-slate-500">
+                <span>50m Geospatial Clustering</span>
+                <span>•</span>
+                <span>Dynamic CivicScore™</span>
+                <span>•</span>
+                <span>Automated Municipal SLAs</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Global Scripts -->
+    <script src="/static/js/main.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
